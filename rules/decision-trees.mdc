@@ -68,6 +68,8 @@ Is the system in the Unified.to catalog (integrations.md)?
 ├── Yes
 │   ├── Does the integration cover the operations I need?
 │   │   ├── Yes → use the integration. Set up via `lua integrations connect`.
+│   │   ├── The agent should only read, or never use one tool → `lua integrations access`
+│   │   │   (Read only or single tools off, lua-cli 3.78.0+), not a wrapper tool
 │   │   └── No (need lower-level access) → custom Tool with fetch()
 │   └── Does it support webhooks for the events I care about?
 │       ├── Yes → use triggers (real-time)
