@@ -24,10 +24,11 @@ This catalog is curated for the architect's decision-making — fall back to `We
 ### When the user wants to build an agent that talks to an external system, the canonical flow is:
 
 1. **Pick the integration** (`crm`, `calendar`, `messaging`, etc. from the catalog below).
-2. **Connect via OAuth**: `lua integrations connect --integration <name>` — opens a browser for OAuth, creates a connection, and **auto-provisions an MCP server** for that connection. The MCP exposes the integration's read/write API as MCP tools the agent can call.
+2. **Connect via OAuth**: `lua integrations connect --integration <name> --scope agent|user` — opens a browser for OAuth, creates a connection, and **auto-provisions an MCP server** for that connection. The MCP exposes the integration's read/write API as MCP tools the agent can call. `--scope` picks the owner (see **Owners and access** below).
 3. **Activate the MCP for the agent**: `lua integrations mcp activate --connection <connection-id>`. The agent now has direct access to the integration's CRUD without you writing any tool code.
 4. **Add webhook triggers** for events the agent should react to: `lua integrations webhooks create` (interactive) — picks an object type (`calendar_event`, `task_task`, etc.) and event type (`created`, `updated`, `deleted`).
 5. **Add custom tools ONLY for derived logic** not exposed by the MCP — e.g., "find optimal meeting slot given participants' availability" (needs to query calendar + apply business logic), "send Slack notification when calendar event is created" (needs to compose two integrations).
+6. **Give the agent only the access it needs**: if it should only read, or never use one tool, set it with `lua integrations access` (lua-cli 3.78.0 or newer), not with a wrapper tool.
 
 ### Concrete example: Google Calendar agent
 
@@ -235,9 +236,51 @@ Status icons in the list output: ✅ active, ⏸️ paused by you, 💳 credit-s
 Unified.to integrations require OAuth — handled via `lua integrations connect` which opens a browser. The architect should:
 
 1. Identify which integration is needed.
-2. Tell the user to run `lua integrations connect --integration <name>` (Tier C terminal pass-through — opens browser for OAuth).
+2. Tell the user to run `lua integrations connect --integration <name> --scope agent|user` (Tier C terminal pass-through — opens browser for OAuth). Under `--ci` the CLI never prompts: no `--scope` means `agent`, and an Agent connection needs `--account-label`.
 3. After OAuth completes, the connection ID is shown; the user runs `lua integrations mcp activate --connection <connection-id>` to make the MCP available to the agent.
 4. Configure triggers if real-time events are needed: `lua integrations webhooks create` (interactive) or `lua triggers create` (alias). Don't confuse this with `lua webhooks subscribe`, which is for user-defined `LuaWebhook` primitives subscribing to PLATFORM events like `message.delivered`.
+
+`lua integrations list --json` prints the agent's connections as JSON (`--scope user` yours, `--scope all` both as `{ agent, user }`).
+
+---
+
+## Owners and access (lua-cli 3.78.0 or newer)
+
+The commands in this section need **lua-cli 3.78.0 or newer**. Run `lua --version` first; on an older CLI, tell the user to run `/lua-update` or to change it in Workspace. Always say **User connection**, **Agent connection**, **Workspace connection**, never "personal".
+
+| Owner | Who creates it | Which agents can use it |
+|---|---|---|
+| User connection (`--scope user`) | a person | only that person's own private agents, and only when that person uses the agent |
+| Agent connection (`--scope agent`, the default) | anyone who can change the agent's integrations | that one agent, for everyone who can use it |
+| Workspace connection (`--scope workspace`) | a workspace admin | any agent it is turned on for, once the admin allows agents to use it on the Tools page in Workspace |
+
+Publishing a private agent removes its User connections. `convert` makes an Agent connection the caller's User connection.
+
+```bash
+lua integrations list --scope workspace|all --json                    # all: { agent, user, workspace }; rows gain access, toolsOffCount
+lua integrations attach --connection-id <id>                         # turn a connection on for this agent
+lua integrations detach --connection-id <id>                         # turn it off for this agent; the account and the agent's limits stay
+lua integrations access --connection-id <id> --json                  # what this agent can do with it
+lua integrations access --connection-id <id> --access read|full --tool-off a,b --tool-on c
+lua integrations disconnect --connection-id <id> --scope workspace   # workspace admins only; every agent loses it
+```
+
+What one agent can do with one connection, set per agent (the same connection can be Read only on one agent and Read and change on another):
+
+- **Access**: `--access read` is Read only, `--access full` is Read and change.
+- **Single tools**: `--tool-off` / `--tool-on` edit the agent's current off list. An unknown name on `--tool-off` is refused with the valid names, and the same name in both flags is refused.
+- `list_*` and `get_*` tools read; every other tool changes data. Custom MCP servers do not say which tools only read, so they have tool switches and no Read only.
+- **Raw vendor calls** (`Integrations.passthrough` and the model's passthrough tool): Read only, or any change tool off, allows GET and HEAD only; any read tool off refuses every raw call. A GraphQL POST counts as a change. The refusals are 403 `passthrough_read_only` and `connection_tool_off`.
+- Letting an agent do more (Read and change, a tool back on) needs a person signed in with their own account, and on a User connection its owner.
+
+| code | what to tell the user |
+|---|---|
+| `connection_access_loosen_requires_person` | Only a person can let an agent do more. Sign in with your own account. |
+| `connection_access_loosen_requires_owner` | Only the owner of this User connection can let an agent do more with it. |
+| `connection_read_only_unavailable` | Read only is not available for this connection. Switch off single tools instead. |
+| `connection_full_grant_unknown` | Reconnect the account first, then change access. |
+| `connection_access_not_applied` | The change could not be applied; the agent keeps the stricter setting. Try again (as a 409: reconnect first). |
+| `connection_tools_unavailable` | The tool list could not be loaded. Try again. |
 
 ---
 
