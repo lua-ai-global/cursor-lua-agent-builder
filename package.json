@@ -1,6 +1,6 @@
 {
   "name": "cursor-lua-agent-builder",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Cursor plugin for building, testing, and deploying Lua AI agents (heylua.ai)",
   "private": true,
   "type": "module",

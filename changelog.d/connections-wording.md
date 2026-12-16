@@ -1,0 +1,1 @@
+integrations: before a workspace disconnect the builder says every agent loses the connection and waits for a clear yes, and `lua integrations list --scope all --json` is described with one shape (`{ agent, user }`, plus `workspace` on lua-cli 3.78.0).
