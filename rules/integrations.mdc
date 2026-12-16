@@ -259,7 +259,7 @@ Publishing a private agent removes its User connections. `convert` makes an Agen
 ```bash
 lua integrations list --scope workspace|all --json                    # all: { agent, user, workspace }; rows gain access, toolsOffCount
 lua integrations attach --connection-id <id>                         # turn a connection on for this agent
-lua integrations detach --connection-id <id>                         # turn it off for this agent; the account stays connected
+lua integrations detach --connection-id <id>                         # turn it off for this agent; the account and the agent's limits stay
 lua integrations access --connection-id <id> --json                  # what this agent can do with it
 lua integrations access --connection-id <id> --access read|full --tool-off a,b --tool-on c
 lua integrations disconnect --connection-id <id> --scope workspace   # workspace admins only; every agent loses it
