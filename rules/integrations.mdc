@@ -240,7 +240,7 @@ Unified.to integrations require OAuth — handled via `lua integrations connect`
 3. After OAuth completes, the connection ID is shown; the user runs `lua integrations mcp activate --connection <connection-id>` to make the MCP available to the agent.
 4. Configure triggers if real-time events are needed: `lua integrations webhooks create` (interactive) or `lua triggers create` (alias). Don't confuse this with `lua webhooks subscribe`, which is for user-defined `LuaWebhook` primitives subscribing to PLATFORM events like `message.delivered`.
 
-`lua integrations list --json` prints the agent's connections as JSON (`--scope user` yours, `--scope all` both as `{ agent, user }`).
+`lua integrations list --json` prints the agent's connections as JSON (`--scope user` yours, `--scope all` both as `{ agent, user }`; lua-cli 3.78.0 adds `workspace`).
 
 ---
 
@@ -262,7 +262,7 @@ lua integrations attach --connection-id <id>                         # turn a co
 lua integrations detach --connection-id <id>                         # turn it off for this agent; the account and the agent's limits stay
 lua integrations access --connection-id <id> --json                  # what this agent can do with it
 lua integrations access --connection-id <id> --access read|full --tool-off a,b --tool-on c
-lua integrations disconnect --connection-id <id> --scope workspace   # workspace admins only; every agent loses it
+lua integrations disconnect --connection-id <id> --scope workspace   # workspace admins only; every agent loses it: say so and get a clear yes first
 ```
 
 What one agent can do with one connection, set per agent (the same connection can be Read only on one agent and Read and change on another):
