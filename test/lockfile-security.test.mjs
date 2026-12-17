@@ -53,7 +53,17 @@ describe.each(LOCKFILES)('%s', (rel) => {
     for (const { version } of entries) expect(lt(version, '2.11.0')).toBe(false);
   });
 
+  test('cross-spawn stays on major 7 and at or above 7.1.1', () => {
+    const entries = resolved(lock, 'cross-spawn');
+    expect(entries.length).toBeGreaterThan(0);
+    for (const { version } of entries) {
+      expect(parseInt(version, 10)).toBe(7);
+      expect(lt(version, '7.1.1')).toBe(false);
+    }
+  });
+
   test('resolved versions stay on their current major lines', () => {
+    for (const { version } of resolved(lock, 'cross-spawn')) expect(parseInt(version, 10)).toBe(7);
     for (const { version } of resolved(lock, 'browserslist')) expect(parseInt(version, 10)).toBe(4);
     for (const { version } of resolved(lock, 'baseline-browser-mapping')) {
       expect(parseInt(version, 10)).toBe(2);
@@ -64,12 +74,31 @@ describe.each(LOCKFILES)('%s', (rel) => {
   });
 });
 
+describe('mcp/lua-platform/package-lock.json', () => {
+  const lock = readLock('mcp/lua-platform/package-lock.json');
+
+  test('zod is at or above 4.6.6', () => {
+    const entries = resolved(lock, 'zod');
+    expect(entries.length).toBeGreaterThan(0);
+    for (const { version } of entries) expect(lt(version, '4.6.6')).toBe(false);
+  });
+
+  test('@modelcontextprotocol/sdk is at or above 1.32.0', () => {
+    const entries = resolved(lock, '@modelcontextprotocol/sdk');
+    expect(entries.length).toBeGreaterThan(0);
+    for (const { version } of entries) expect(lt(version, '1.32.0')).toBe(false);
+  });
+});
+
 describe('version boundaries', () => {
   test.each([
     ['4.28.7', '4.28.7'],
     ['3.15.2', FIXED[3]],
     ['4.3.2', FIXED[4]],
     ['2.11.1', '2.11.0'],
+    ['7.1.1', '7.1.1'],
+    ['4.6.6', '4.6.6'],
+    ['1.32.0', '1.32.0'],
   ])('fixed %s is not flagged', (v, floor) => {
     expect(lt(v, floor)).toBe(false);
   });
@@ -79,6 +108,9 @@ describe('version boundaries', () => {
     ['3.15.1', FIXED[3]],
     ['4.3.1', FIXED[4]],
     ['2.10.0', '2.11.0'],
+    ['7.0.6', '7.1.1'],
+    ['3.25.76', '4.6.6'],
+    ['0.6.1', '1.32.0'],
   ])('vulnerable %s is flagged', (v, floor) => {
     expect(lt(v, floor)).toBe(true);
   });
